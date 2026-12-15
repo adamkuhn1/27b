@@ -34,8 +34,10 @@ The frontend handles the form, the Google Maps key, and the Cesium renderer.
 The FastAPI backend (`backend/`) does everything upstream of a real camera
 position: geocoding, address verification, the curated-building gate,
 footprint lookup, and the geometry math. It never touches Google's imagery.
-Every response — success or a specific failure reason — is a typed Pydantic
-model (`backend/models.py`), not an HTTP error code.
+Every outcome of a well-formed request — success or a specific failure
+reason — comes back as a typed Pydantic model (`backend/models.py`) with
+status 200, not as an HTTP error code. Only a malformed request body gets
+FastAPI's standard 422.
 
 Locally the backend runs alongside the frontend dev server (see "Run
 locally"). For deployment, `vercel.json` builds both into one Vercel project:
@@ -107,4 +109,5 @@ never cached (Google's terms prohibit it, so a repeat lookup is a new render).
 - **Dataset quirks.** NYC Open Data roof heights are occasionally wrong
   (one record is off by nearly 3x), which is why candidates are verified
   by rendering, not by arithmetic alone.
-- **No production deploy yet.** Both processes need to be run locally.
+- **No production deploy yet.** The Vercel configuration above is in place,
+  but nothing is deployed, so both processes need to be run locally.
