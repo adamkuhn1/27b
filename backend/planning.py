@@ -17,6 +17,7 @@ costs one keyless geocode call and nothing else.
 from __future__ import annotations
 
 import asyncio
+import logging
 import re
 import time
 from collections.abc import Awaitable, Callable
@@ -26,6 +27,8 @@ import httpx
 
 import geometry
 import models
+
+logger = logging.getLogger("27b")
 
 # ---------------------------------------------------------------------------
 # The curated supported-building list, and why it exists.
@@ -43,7 +46,7 @@ import models
 # So the product ships the honest subset: buildings and floor ranges where
 # the technique was RENDERED AND LOOKED AT before being listed. Every entry's
 # verified_at is the date its floors were live-rendered and visually
-# accepted (see README "How the list was verified").
+# accepted (see "Curated coverage" in the README).
 #
 # Matching is by BIN -- the building identifier the geocoder returns -- so
 # any spelling of a supported address matches, and no unsupported building
@@ -338,8 +341,10 @@ def verify_address_match(parsed: dict[str, Any], matched: dict[str, Any]) -> dic
     if not parsed.get("street") or not matched.get("street"):
         return not_found
 
-    if parsed.get("housenumber") and matched.get("housenumber"):
-        if normalize_house_number(parsed["housenumber"]) != normalize_house_number(matched["housenumber"]):
+    # A result with no house number at all (a street or a landmark) doesn't
+    # confirm the number that was typed, so it is refused like a wrong one.
+    if parsed.get("housenumber"):
+        if normalize_house_number(parsed["housenumber"]) != normalize_house_number(matched.get("housenumber") or ""):
             return not_found
 
     want = normalize_street(parsed["street"])
@@ -599,7 +604,9 @@ async def plan_view(
         return _unavailable(err.kind, err.message)
     except Exception:
         # Unexpected bug, not a modeled domain outcome -- still honest,
-        # never a fake scene.
+        # never a fake scene. The user sees the same message as an outage,
+        # so the traceback has to go to the log or nobody would know.
+        logger.exception("unexpected error planning floor %s", floor)
         return _unavailable(
             "network-error",
             "Something went wrong resolving this address. Please try again.",

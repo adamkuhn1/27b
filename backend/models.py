@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
 
@@ -117,9 +117,15 @@ class ViewPlan(ApiModel):
     views: list[CameraView]
 
 
+MAX_ADDRESS_LENGTH = 200
+MAX_FLOOR = 130
+"""Request limits, matched by the form in src/ui/AddressForm.tsx. A request
+outside them is malformed and gets FastAPI's 422 before any geocoder call."""
+
+
 class ViewPlanRequest(ApiModel):
-    address: str
-    floor: int
+    address: str = Field(min_length=1, max_length=MAX_ADDRESS_LENGTH)
+    floor: int = Field(ge=1, le=MAX_FLOOR)
 
 
 class ViewPlanResponse(ApiModel):

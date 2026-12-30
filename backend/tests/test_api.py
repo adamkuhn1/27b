@@ -3,6 +3,7 @@ correctly (camelCase, always-200), not the planning logic itself -- that's
 covered in test_planning.py. planning.plan_view is monkeypatched here so no
 real network call happens."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 import main
@@ -60,6 +61,23 @@ def test_view_plan_unavailable_reason_still_returns_200(monkeypatch):
     assert body["ok"] is False
     assert body["reason"] == "not-supported"
     assert body["plan"] is None
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"address": "", "floor": 3},
+        {"address": "1 " + "A" * models.MAX_ADDRESS_LENGTH, "floor": 3},
+        {"address": "350 5th Ave", "floor": 0},
+        {"address": "350 5th Ave", "floor": models.MAX_FLOOR + 1},
+    ],
+)
+def test_view_plan_rejects_out_of_range_input_before_planning(monkeypatch, body):
+    async def fail_plan_view(address, floor, **_kwargs):
+        raise AssertionError("an out-of-range request must not reach the planner")
+
+    monkeypatch.setattr(planning, "plan_view", fail_plan_view)
+    assert TestClient(main.app).post("/api/view-plan", json=body).status_code == 422
 
 
 def test_curated_buildings_returns_the_real_list():

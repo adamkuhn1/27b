@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { planView } from "./api";
+import { fetchCuratedBuildings, planView } from "./api";
 
 const NETWORK_ERROR = {
   ok: false,
@@ -60,5 +60,25 @@ describe("planView", () => {
       "/api/view-plan",
       expect.objectContaining({ method: "POST", body: JSON.stringify({ address: "11 Wall St", floor: 12 }) }),
     );
+  });
+});
+
+describe("fetchCuratedBuildings", () => {
+  it("returns the list on success", async () => {
+    const list = [{ name: "Empire State Building" }];
+    stubFetch(() => Promise.resolve(Response.json(list)));
+    await expect(fetchCuratedBuildings()).resolves.toEqual(list);
+  });
+
+  it.each([
+    ["the backend is unreachable", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the response is an error", () => Promise.resolve(new Response("oops", { status: 502 }))],
+    ["the body isn't JSON", () => Promise.resolve(new Response("<html></html>", { status: 200 }))],
+  ])("returns an empty list and logs it when %s", async (_name, impl) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    stubFetch(impl);
+    await expect(fetchCuratedBuildings()).resolves.toEqual([]);
+    expect(error).toHaveBeenCalledOnce();
+    error.mockRestore();
   });
 });

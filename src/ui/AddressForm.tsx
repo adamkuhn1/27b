@@ -16,8 +16,10 @@ export interface AddressFormValue {
   floor: number;
 }
 
-/** Max floor accepted by the form; taller than any NYC building. */
+/** Max floor accepted by the form; taller than any NYC building. The API
+ *  enforces the same two limits (backend/models.py's ViewPlanRequest). */
 export const MAX_FLOOR = 130;
+export const MAX_ADDRESS_LENGTH = 200;
 
 export interface AddressValidationError {
   address?: string;
@@ -40,6 +42,8 @@ export function validateForm(
     errors.address = "Enter a NYC street address.";
   } else if (normalized.length < 4) {
     errors.address = "That address looks too short.";
+  } else if (normalized.length > MAX_ADDRESS_LENGTH) {
+    errors.address = "That address is too long.";
   } else if (!/^\d+(?:[-/]\d+)?[a-z]?\s+\S+/i.test(normalized)) {
     errors.address = "Start with a house number, e.g. “11 Wall St”.";
   }

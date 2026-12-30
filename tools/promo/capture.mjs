@@ -3,8 +3,10 @@
 // time, so the result is smooth however long the tiles take to stream.
 //
 // Run with the planning API on :8000 and `npm run dev` on :5174, then:
-//   npx -p playwright@1.55.0 node tools/promo/capture.mjs <outDir>
-// and join the frames with tools/promo/encode.sh.
+//   npm install --no-save playwright@1.55.0
+//   node tools/promo/capture.mjs <outDir>
+// and join the frames with tools/promo/encode.sh. SHOT=1 captures only that
+// entry of SHOTS. The README's hero is frame 1/0044.png, saved as a JPEG.
 //
 // Uses the installed Google Chrome (GPU) in a visible window; headless Chrome
 // never finishes a render.

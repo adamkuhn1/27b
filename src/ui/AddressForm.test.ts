@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_FLOOR, validateForm } from "./AddressForm";
+import { MAX_ADDRESS_LENGTH, MAX_FLOOR, validateForm } from "./AddressForm";
 
 // A floor that always passes, so address tests isolate the address check.
 const OK_FLOOR = "12";
@@ -8,6 +8,7 @@ const OK_ADDRESS = "11 Wall St";
 
 const NEED_ADDRESS = "Enter a NYC street address.";
 const TOO_SHORT = "That address looks too short.";
+const TOO_LONG = "That address is too long.";
 const NEED_HOUSE_NUMBER = "Start with a house number, e.g. “11 Wall St”.";
 const NEED_FLOOR = "Enter a floor number.";
 const FLOOR_TOO_LOW = "Floor must be 1 or higher.";
@@ -42,6 +43,12 @@ describe("validateForm: address", () => {
 
   it.each([["1 A"], ["  12  "]])("rejects %j as too short", (address) => {
     expect(validateForm(address, OK_FLOOR).errors?.address).toBe(TOO_SHORT);
+  });
+
+  it("rejects an address longer than the API accepts", () => {
+    const longest = "11 " + "A".repeat(MAX_ADDRESS_LENGTH - 3);
+    expect(validateForm(longest, OK_FLOOR).errors).toBeUndefined();
+    expect(validateForm(longest + "A", OK_FLOOR).errors?.address).toBe(TOO_LONG);
   });
 
   it.each([

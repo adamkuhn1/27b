@@ -136,6 +136,14 @@ class TestVerifyAddressMatchRealResponses:
         assert verdict["ok"] is False
         assert verdict["kind"] == "geocode-failed"
 
+    def test_refuses_when_the_result_has_no_house_number(self):
+        verdict = planning.verify_address_match(
+            {"housenumber": "350", "street": "5th Ave"},
+            {"street": "5 AVENUE", "label": "5 AVENUE, New York, NY, USA"},
+        )
+        assert verdict["ok"] is False
+        assert verdict["kind"] == "geocode-failed"
+
 
 # ---------------------------------------------------------------------------
 # Footprint parsing
@@ -292,6 +300,22 @@ class TestPlanView:
         )
         assert result.ok is False
         assert result.reason == "no-footprint"
+
+
+    @pytest.mark.asyncio
+    async def test_logs_an_unexpected_error_before_reporting_it(self, caplog):
+        async def buggy_geocode(address: str) -> models.GeocodeResult:
+            raise KeyError("features")
+
+        result = await planning.plan_view(
+            "350 5th Ave", 80, geocode=buggy_geocode, fetch_footprint=_fetch_footprint_ok
+        )
+        assert result.ok is False
+        assert result.reason == "network-error"
+        # Same message as an outage, so the log is the only trace of a bug.
+        (record,) = caplog.records
+        assert record.levelname == "ERROR"
+        assert record.exc_info[0] is KeyError
 
 
 class TestCuratedListIntegrity:

@@ -74,9 +74,15 @@ const NETWORK_ERROR = {
 
 /** The supported-building list the picker chips render (GET
  *  /api/curated-buildings). Fetched once, in App.tsx, and passed down --
- *  see ui/AddressForm.tsx and ui/States.tsx. */
+ *  see ui/AddressForm.tsx and ui/States.tsx. Never rejects: with no list the
+ *  form still works, and a lookup reports its own network error. */
 export async function fetchCuratedBuildings(): Promise<CuratedBuilding[]> {
-  const res = await fetch("/api/curated-buildings");
-  if (!res.ok) return [];
-  return (await res.json()) as CuratedBuilding[];
+  try {
+    const res = await fetch("/api/curated-buildings");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as CuratedBuilding[];
+  } catch (err) {
+    console.error("[27b] couldn't load the supported buildings:", err);
+    return [];
+  }
 }
